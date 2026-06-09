@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>horrorHack_corrupted_final</title>
+<style>
+    body { margin: 0; background: black; color: #22c55e; font-family: monospace; overflow: hidden; width: 100vw; height: 100vh; }
+    .container { padding: 40px; position: relative; z-index: 2;}
+    .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%); background-size: 100% 4px; pointer-events: none; z-index: 100; opacity: 0.6; }
+    .glitch-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(34, 197, 94, 0.3); opacity: 0; pointer-events: none; z-index: 50; }
+    .message { margin-bottom: 10px; line-height: 1.4; transition: opacity 0.2s; }
+    button { margin-top: 20px; padding: 15px 25px; background: black; border: 1px solid #22c55e; color: #22c55e; font-family: monospace; cursor: pointer; display: none; font-size: 1.2rem; }
+    .body-glitch { animation: crash 0.1s infinite; }
+    @keyframes crash {
+        0% { background-color: black; transform: translate(3px, -2px); filter: invert(1); }
+        50% { background-color: #052e16; transform: translate(-3px, 2px); }
+        100% { background-color: black; transform: translate(0,0); filter: invert(0); }
+    }
+</style>
+</head>
+<body>
+
+<div class="overlay"></div>
+<div class="glitch-overlay" id="glitchVisual"></div>
+<div class="container">
+    <div id="chat"></div>
+    <button id="yesBtn" onclick="answer('yes')">YES</button>
+    <button id="noBtn" onclick="answer('no')">NO</button>
+</div>
+
+<script>
+let step = 0;
+let canAnswer = false;
+let history = [];
+let corruptionInterval = null;
+
+function goFullscreen() {
+    const el = document.documentElement;
+    if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+}
+
+function triggerGlitch(duration = 400) {
+    const visual = document.getElementById('glitchVisual');
+    const body = document.body;
+    body.classList.add('body-glitch');
+    visual.style.opacity = 1;
+    setTimeout(() => {
+        body.classList.remove('body-glitch');
+        visual.style.opacity = 0;
+    }, duration);
+}
+
+function microGlitch() {
+    const messages = document.querySelectorAll(".message");
+    if (messages.length === 0) return;
+    const target = messages[Math.floor(Math.random() * messages.length)];
+    const original = target.innerHTML;
+    target.innerHTML = "/// ????? ///";
+    setTimeout(() => target.innerHTML = original, 150);
+}
+
+function typeWriter(element, text) {
+    let i = 0; element.innerHTML = "";
+    function write() {
+        if (i < text.length) {
+            element.innerHTML += text.charAt(i);
+            i++;
+            if (Math.random() < 0.05) microGlitch();
+            setTimeout(write, Math.floor(Math.random() * 80) + 40);
+        }
+    }
+    write();
+}
+
+function addMessage(text, delay = 0) {
+    setTimeout(() => {
+        const div = document.createElement("div");
+        div.className = "message";
+        document.getElementById("chat").appendChild(div);
+        typeWriter(div, text);
+    }, delay);
+}
+
+function ask() {
+    if (step >= 3) { end(); return; }
+    canAnswer = true;
+    document.getElementById("yesBtn").style.display = "inline-block";
+    document.getElementById("noBtn").style.display = "inline-block";
+    addMessage(["> will you help me?", "> can you hear me?", "> do you still see me?"][step]);
+}
+
+function answer(choice) {
+    if (!canAnswer) return;
+    if (step === 0) goFullscreen();
+    canAnswer = false;
+    history.push(choice);
+    document.getElementById("yesBtn").style.display = "none";
+    document.getElementById("noBtn").style.display = "none";
+    addMessage(choice.toUpperCase());
+    step++;
+    setTimeout(ask, 2000);
+}
+
+function end() {
+    addMessage("> connection unstable...", 1000);
+    const yesCount = history.filter(h => h === 'yes').length;
+    let verdict = (yesCount === 3) ? "> Perfect sync. You are mine." : (yesCount > 0) ? "> You hesitated. But you are marked." : "> Rejection. Isolation protocol engaged.";
+    
+    addMessage(verdict, 2000);
+    
+    // Corruption finale
+    setTimeout(() => {
+        triggerGlitch(2500); 
+        const allMessages = document.querySelectorAll(".message");
+        const chars = "ABCDEF0123456789$#@!%&*[]{}<>/\\";
+        
+        // On ne cache pas le chat, on le sature de caractères aléatoires
+        corruptionInterval = setInterval(() => {
+            allMessages.forEach(msg => {
+                let corrupted = "";
+                for(let i = 0; i < msg.innerText.length; i++) {
+                    corrupted += chars.charAt(Math.floor(Math.random() * chars.length));
+                }
+                msg.innerText = corrupted;
+            });
+        }, 50);
+    }, 4000);
+    
+    setTimeout(() => {
+        window.location.reload();
+    }, 6500);
+}
+
+window.onload = () => {
+    addMessage("H...", 1000);
+    addMessage("HE...", 3500);
+    setTimeout(() => { if(Math.random() < 0.6) triggerGlitch(300); }, 4500);
+    addMessage("HELP...", 7000);
+    addMessage("HELP ME.", 11000);
+    setTimeout(ask, 15000);
+};
+</script>
+</body>
+</html>
